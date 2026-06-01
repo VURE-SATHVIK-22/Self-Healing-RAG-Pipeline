@@ -5,7 +5,7 @@ from langchain_core.output_parsers import StrOutputParser
 from langchain.prompts import PromptTemplate
 from src.retriever import retriever_instance
 from src.prompts import get_prompt
-from src.config import logger
+from src.config import logger, OPENAI_API_KEY
 
 class RAGState(TypedDict):
     query: str
@@ -18,7 +18,7 @@ class RAGState(TypedDict):
 
 MAX_RETRIES = 2
 
-llm = ChatOpenAI(model="gpt-3.5-turbo", temperature=0)
+llm = ChatOpenAI(model="gpt-3.5-turbo", temperature=0, api_key=OPENAI_API_KEY)
 
 def retrieve(state: RAGState):
     logger.info("Node: retrieve")
