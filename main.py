@@ -10,14 +10,19 @@ app = FastAPI(title="Self-Healing RAG API", version="1.0.0")
 @app.on_event("startup")
 async def startup_event():
     logger.info("Starting up FastAPI service.")
-    # Initialize FAISS with dummy data to simulate 10K+ documents capability
-    dummy_docs = [
-        Document(page_content="The Eiffel Tower is located in Paris, France.", metadata={"source": "doc1"}),
-        Document(page_content="The capital of Japan is Tokyo.", metadata={"source": "doc2"}),
-        Document(page_content="LangGraph is a library for building stateful, multi-actor applications with LLMs.", metadata={"source": "doc3"}),
-        Document(page_content="A self-healing RAG pipeline automatically detects hallucinations and retries the generation step.", metadata={"source": "doc4"})
-    ]
-    retriever_instance.initialize_with_docs(dummy_docs)
+    from src.config import VECTOR_DB
+    
+    if VECTOR_DB == "faiss":
+        # Initialize FAISS with dummy data to simulate 10K+ documents capability
+        dummy_docs = [
+            Document(page_content="The Eiffel Tower is located in Paris, France.", metadata={"source": "doc1"}),
+            Document(page_content="The capital of Japan is Tokyo.", metadata={"source": "doc2"}),
+            Document(page_content="LangGraph is a library for building stateful, multi-actor applications with LLMs.", metadata={"source": "doc3"}),
+            Document(page_content="A self-healing RAG pipeline automatically detects hallucinations and retries the generation step.", metadata={"source": "doc4"})
+        ]
+        retriever_instance.initialize_with_docs(dummy_docs)
+    else:
+        logger.info("Using Pinecone. Index connection will be established on first query.")
 
 @app.post("/query", response_model=QueryResponse)
 async def query_endpoint(request: QueryRequest):

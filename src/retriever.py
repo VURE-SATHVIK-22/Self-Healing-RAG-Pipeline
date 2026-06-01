@@ -1,24 +1,46 @@
 import os
 from langchain_community.vectorstores import FAISS
+from langchain_pinecone import PineconeVectorStore
 from langchain_openai import OpenAIEmbeddings
 from langchain_core.documents import Document
-from src.config import logger
+from src.config import logger, VECTOR_DB, PINECONE_INDEX_NAME, PINECONE_API_KEY
+from pinecone import Pinecone
 
 class VectorDBRetriever:
     def __init__(self):
         self.embeddings = OpenAIEmbeddings()
         self.vector_store = None
+        self.db_type = VECTOR_DB
         
     def initialize_with_docs(self, documents):
-        logger.info(f"Initializing FAISS vector store with {len(documents)} documents.")
-        self.vector_store = FAISS.from_documents(documents, self.embeddings)
+        if self.db_type == "pinecone":
+            if not PINECONE_API_KEY:
+                logger.error("PINECONE_API_KEY is not set.")
+                return
+            logger.info(f"Initializing Pinecone vector store '{PINECONE_INDEX_NAME}' with {len(documents)} documents.")
+            self.vector_store = PineconeVectorStore.from_documents(
+                documents, 
+                self.embeddings, 
+                index_name=PINECONE_INDEX_NAME
+            )
+        else:
+            logger.info(f"Initializing FAISS vector store with {len(documents)} documents.")
+            self.vector_store = FAISS.from_documents(documents, self.embeddings)
         
     def retrieve(self, query: str, k: int = 4):
         if not self.vector_store:
-            logger.warning("Vector store is not initialized.")
-            return []
+            # For Pinecone, we might want to just connect to existing index
+            if self.db_type == "pinecone" and PINECONE_API_KEY:
+                logger.info(f"Connecting to existing Pinecone index '{PINECONE_INDEX_NAME}'.")
+                self.vector_store = PineconeVectorStore(
+                    index_name=PINECONE_INDEX_NAME,
+                    embedding=self.embeddings
+                )
+            else:
+                logger.warning("Vector store is not initialized.")
+                return []
         
-        logger.info(f"Retrieving top {k} documents for query: {query}")
+        logger.info(f"Retrieving top {k} documents from {self.db_type} for query: {query}")
         docs = self.vector_store.similarity_search(query, k=k)
         return docs
 
